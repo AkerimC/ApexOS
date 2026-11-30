@@ -1,0 +1,25 @@
+# Gradle & Android Studio build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.cxx/
+.externalNativeBuild/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+hs_err_pid*
