@@ -4,27 +4,82 @@ ApexOS, tamamen **çevrimdışı (offline-first)** çalışan, saf **Kotlin + Je
 
 ---
 
-## Temel Özellikler
+## Görsel Uygulama Rehberi (Ekran Görüntüleri)
 
-- **1.049+ Hareketlik Çevrimdışı Spor Kütüphanesi (`Spor`)**
-  - İnternetsiz çalışan **1.049 egzersiz animasyonu** (`180×180` WebP sprite oynatıcı).
-  - **`0.5× / 1× / 1.5× / 2×` GIF Hız Kontrolü:** Hem katalog animasyonlarını hem de sonradan yüklediğin özel GIF'leri yavaşlatıp hızlandırabilir, kare kaydırıcısıyla istediğin noktada durdurabilir ve tam ekranda inceleyebilirsin.
-  - Türkçe & İngilizce anlık arama, **16 kas grubu** ve ekipman türü filtresi (Halter, Dambıl, Kablo, Makine, Smith, Vücut Ağırlığı, Kettlebell/Bant).
-- **Ön & Arka Anatomik Kas Haritası**
-  - Egzersizlerin birincil (kırmızı) ve ikincil (sarı) hedef kaslarını ölçeklenebilir vektör anatomi modeli üzerinde gösterir.
-  - Son 7 günlük antrenman geçmişine göre **haftalık kas hacmi ısı haritası** hesaplar.
-  - Kaslara dokunarak Türkçe bölge adını ve set hacmini inceleme desteği.
-- **Özelleştirilebilir Günler & Özel GIF + Kas Boyama**
-  - İstediğin sayıda antrenman günü oluştur, yeniden adlandır, sırala veya sil (`Push / Pull / Legs`, `Tam Vücut` vb.).
-  - **Özel Hareket Oluşturucu:** Telefondan kendi `.gif` / görselini seç veya URL üzerinden indir; ön/arka vücut haritasına dokunarak birincil ve ikincil çalışan kasları kendin boya.
-  - Set, ağırlık (`kg`), tekrar, not, otomatik dinlenme sayacı ve **Çift İlerleme (Double Progression)** + `1RM` tahmini.
-- **Esnek Gün & Çalışma Planlama (`Takvim — Günlük | Haftalık | Aylık`)**
-  - Tek günlük veya haftalık tekrar eden zaman pencereleri ekle, antrenman günlerine doğrudan bağla, `AlarmManager` bildirimlerini yönet.
-  - Günlük kafein kesme hatırlatıcısı ve su / protein / kreatin takibi.
-- **Odak Kalkanı & Gerçek Android Sessize Alma (`Odak/Sessiz`)**
-  - `FocusForegroundService` + `DndController` ile odak sayacı başladığında Android **Rahatsız Etme (DND)** modunu otomatik açar, süre bitince sesi geri yükler.
-- **Hedefler, Tema & Çevrimdışı Yedekleme (`Plan & Ayar`)**
-  - Özelleştirilebilir kişisel çalışma ve alışkanlık hedefleri, karanlık/aydınlık/sistem tema seçimi, rehber tekrarı ve tek tıkla JSON yedekleme/içe aktarma.
+### 1. İlk Açılış Rehberi & Esnek Gün Planlama (`Takvim`)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/01_tutorial.png" width="260" alt="İlk Açılış Rehberi" />
+      <br /><b>İlk Açılış Rehberi (5 Adım)</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/02_takvim.png" width="260" alt="Esnek Takvim" />
+      <br /><b>Esnek Takvim &amp; Günlük Rutin</b>
+    </td>
+  </tr>
+</table>
+
+- **İlk Açılış Turu:** Uygulama açıldığında temel özellikleri 5 adımda özetler. İstediğin zaman sağ üstteki **Rehber** butonuyla tekrar açabilirsin.
+- **Esnek Zaman Pencereleri (`+ Ekle`):** Katı dakika alarmları yerine **Tek Gün** veya **Her Hafta Tekrarlı** ders/çalışma/öğün/spor blokları oluştur. Spor bloklarını doğrudan ilgili antrenman gününe bağlayabilir, su / protein / kreatin takibi yapabilir ve **Günlük / Haftalık / Aylık** görünümler arasında geçiş yapabilirsin.
+
+---
+
+### 2. 1.049+ Hareket Kütüphanesi & Çoklu Hız Animasyon Oynatıcı (`Spor`)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/03_kutuphane.png" width="260" alt="1049+ Hareket Kütüphanesi" />
+      <br /><b>1.049+ Çevrimdışı Hareket Kütüphanesi</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/04_animasyon_hiz.png" width="260" alt="GIF Hız Kontrolü" />
+      <br /><b>0.5× / 1× / 1.5× / 2× GIF Hız Kontrolü</b>
+    </td>
+  </tr>
+</table>
+
+- **Kütüphane (`Spor → Kütüphane`):** Türkçe veya İngilizce anlık arama (`bench`, `kürek`, `leg`, `curl` vb.), **16 kas grubu** ve ekipman türü filtresi (Halter, Dambıl, Kablo, Makine, Smith, Vücut Ağırlığı) ile tüm salon hareketlerini tarayıp seçtiğin günlere ekle.
+- **Akıllı Oynatıcı:** Hareket animasyonlarını **`0.5×` ile yavaşlatabilir** veya **`1.5× / 2×` ile hızlandırabilir**, alt kaydırıcı (`Slider`) ile istediğin açıda durdurabilir ve **Tam Ekran** açabilirsin.
+- **Günleri Ayarla (`Spor → Günler`):** Push/Pull/Legs veya Tam Vücut gibi istediğin sayıda gün oluştur, isimlendir, sırala ya da sil.
+
+---
+
+### 3. Ön & Arka Anatomik Kas Haritası & Özel GIF Oluşturucu
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/05_anatomi_kas_haritasi.png" width="260" alt="Anatomik Kas Haritası" />
+      <br /><b>Ön &amp; Arka Anatomik Kas Modeli</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/06_ozel_gif_kas_boyama.png" width="260" alt="Özel GIF ve Kas Boyama" />
+      <br /><b>Özel GIF Yükleme &amp; Kas Boyama</b>
+    </td>
+  </tr>
+</table>
+
+- **Anatomik Vücut Haritası:** Birincil (**Kırmızı**) ve ikincil (**Sarı**) kas gruplarını ön ve arka vektör modelde gösterir. Kaslara dokunarak bölge adını görebilir, **Kas Hacmi** butonuyla son 7 günlük toplam set ısı haritanı inceleyebilirsin. Setleri işaretlediğinde **Çift İlerleme** algoritması hazır olduğunda otomatik kilo artışı önerir ve `1RM` hesaplar.
+- **Özel GIF & Kas Seçici (`Özel GIF Ekle`):** Telefonundan kendi `.gif`/görselini seçebilir ya da URL'den indirebilirsin. Altındaki **Kırmızı (Birincil)** / **Sarı (İkincil)** fırça moduyla vücut haritasına dokunarak çalışan kasları doğrudan kendin işaretleyebilirsin.
+
+---
+
+### 4. Odak Kalkanı (Gerçek DND) & Çalışma Hedefleri (`Odak/Sessiz` • `Plan & Ayar`)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/07_odak_dnd.png" width="260" alt="Odak Kalkanı ve DND" />
+      <br /><b>Odak Kalkanı &amp; Otomatik DND</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/08_plan_ayar.png" width="260" alt="Plan ve Ayarlar" />
+      <br /><b>Çalışma Hedefleri, Tema &amp; Yedekleme</b>
+    </td>
+  </tr>
+</table>
+
+- **Odak Kalkanı & Sessize Alma:** `FocusForegroundService` + `DndController` ile odak sayacı başladığında Android **Rahatsız Etme (DND)** modunu otomatik açar (`Sadece Alarmlar`, `Tam Sessiz`, `Öncelikli Kişiler`), süre dolduğunda telefon sesini geri açar. Ayrıca ders ve spor pencereleri için `AlarmManager` tabanlı bildirim alarmları kurabilirsin.
+- **Plan & Ayarlar:** Kişisel haftalık/günlük çalışma hedeflerini ve önemli tarihlerini takip et, karanlık/aydınlık/sistem temasını değiştir, tüm verilerini tek tıkla **JSON Dışa/İçe Aktar**.
 
 ---
 
@@ -37,7 +92,7 @@ ApexOS, tamamen **çevrimdışı (offline-first)** çalışan, saf **Kotlin + Je
 ### Android Studio ile Açma
 1. Depoyu klonla ve Android Studio'da proje kök dizinini aç (`File → Open`).
 2. `local.properties` dosyasının yerel Android SDK yolunu (`sdk.dir=...`) gösterdiğinden emin ol.
-3. USB veya Kablosuz Hata Ayıklama ile telefonunu seçip **Run (`▶`)** butonuna bas.
+3. USB veya Kablosuz Hata Ayıklama ile telefonunu ya da bir Android emülatörünü seçip **Run (`▶`)** butonuna bas.
 
 ### Terminal ile Derleme & Test
 ```bash
