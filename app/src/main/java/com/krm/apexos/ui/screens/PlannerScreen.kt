@@ -133,7 +133,7 @@ fun PlannerScreen(
                             id = "custom-${System.currentTimeMillis()}",
                             title = "",
                             subtitle = "",
-                            category = WindowCategory.ENGINEERING,
+                            category = WindowCategory.STUDY,
                             startTime = "14:00",
                             endTime = "17:00",
                             specificDate = selectedYmd
@@ -451,7 +451,7 @@ fun PlannerScreen(
                     }
 
                     Text(
-                        "Mor: Ders • Kırmızı: Spor • Yeşil: YDS/Sınav/Özel (Güne dokunup detaya git)",
+                        "Mor: Ders • Kırmızı: Spor • Yeşil: Önemli Tarih/Hedef (Güne dokunup detaya git)",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

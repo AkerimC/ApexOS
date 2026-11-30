@@ -1,9 +1,12 @@
 package com.krm.apexos.ui.components
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
+import android.graphics.Canvas as AndroidCanvas
 import android.graphics.ImageDecoder
+import android.graphics.Movie
 import android.graphics.Rect
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
@@ -18,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +69,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 data class ExerciseSpriteMeta(
     val assetFile: String,
@@ -75,6 +83,15 @@ data class ExerciseSpriteMeta(
     val frameDelayMs: Int,
     val englishName: String
 )
+
+private val SPEED_OPTIONS = listOf(0.5f, 1f, 1.5f, 2f)
+
+private fun speedLabel(s: Float): String = when (s) {
+    0.5f -> "0.5×"
+    1.5f -> "1.5×"
+    2f -> "2×"
+    else -> "1×"
+}
 
 private object ExerciseSpriteStore {
     private val bitmapCache = LruCache<String, ImageBitmap>(10)
@@ -204,6 +221,16 @@ fun ExerciseThumbnail(
     }
 }
 
+@Suppress("DEPRECATION")
+private data class MoviePlayerState(
+    val movie: Movie,
+    val durationMs: Int,
+    val bitmap: Bitmap,
+    val androidCanvas: AndroidCanvas,
+    val scale: Float
+)
+
+@Suppress("DEPRECATION")
 @Composable
 fun ExerciseCanvas(
     animType: AnimType,
@@ -222,32 +249,58 @@ fun ExerciseCanvas(
     }
 
     var spriteBitmap by remember(meta?.assetFile) { mutableStateOf<ImageBitmap?>(null) }
+    var moviePlayer by remember(customGifPath) { mutableStateOf<MoviePlayerState?>(null) }
+    var gifTimeMs by remember(customGifPath) { mutableIntStateOf(0) }
+    var gifDrawTick by remember(customGifPath) { mutableIntStateOf(0) }
     var customDrawable by remember(customGifPath) { mutableStateOf<Drawable?>(null) }
     var customStaticBmp by remember(customGifPath) { mutableStateOf<ImageBitmap?>(null) }
 
     var playing by remember { mutableStateOf(true) }
-    var slowMode by remember { mutableStateOf(false) }
+    var speed by remember { mutableFloatStateOf(1f) }
     var fullscreenOpen by remember { mutableStateOf(false) }
     var frameIndex by remember(meta?.assetFile) { mutableIntStateOf(0) }
 
     LaunchedEffect(hasCustomMedia, customGifPath) {
         if (hasCustomMedia && customGifPath != null) {
             withContext(Dispatchers.IO) {
-                val file = File(customGifPath)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val dr = runCatching {
-                        val src = ImageDecoder.createSource(file)
-                        ImageDecoder.decodeDrawable(src)
-                    }.getOrNull()
-                    customDrawable = dr
-                    if (dr == null) {
+                val mv = runCatching { Movie.decodeFile(customGifPath) }.getOrNull()
+                if (mv != null && mv.duration() > 0 && mv.width() > 0 && mv.height() > 0) {
+                    val maxDim = 720f
+                    val rawW = mv.width().toFloat()
+                    val rawH = mv.height().toFloat()
+                    val sc = min(1f, min(maxDim / rawW, maxDim / rawH))
+                    val bw = max(1, (rawW * sc).roundToInt())
+                    val bh = max(1, (rawH * sc).roundToInt())
+                    val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+                    val c = AndroidCanvas(bmp)
+                    c.drawColor(android.graphics.Color.WHITE)
+                    c.save()
+                    c.scale(sc, sc)
+                    mv.setTime(0)
+                    mv.draw(c, 0f, 0f)
+                    c.restore()
+                    moviePlayer = MoviePlayerState(mv, mv.duration(), bmp, c, sc)
+                    customDrawable = null
+                    customStaticBmp = null
+                    gifTimeMs = 0
+                    gifDrawTick += 1
+                } else {
+                    moviePlayer = null
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        val dr = runCatching {
+                            ImageDecoder.decodeDrawable(ImageDecoder.createSource(File(customGifPath)))
+                        }.getOrNull()
+                        customDrawable = dr
+                        if (dr == null) {
+                            customStaticBmp = runCatching { BitmapFactory.decodeFile(customGifPath)?.asImageBitmap() }.getOrNull()
+                        }
+                    } else {
                         customStaticBmp = runCatching { BitmapFactory.decodeFile(customGifPath)?.asImageBitmap() }.getOrNull()
                     }
-                } else {
-                    customStaticBmp = runCatching { BitmapFactory.decodeFile(customGifPath)?.asImageBitmap() }.getOrNull()
                 }
             }
         } else {
+            moviePlayer = null
             customDrawable = null
             customStaticBmp = null
         }
@@ -261,15 +314,40 @@ fun ExerciseCanvas(
         }
     }
 
+    // Re-render current Movie frame whenever timestamp changes
+    LaunchedEffect(moviePlayer, gifTimeMs) {
+        val mp = moviePlayer ?: return@LaunchedEffect
+        mp.androidCanvas.drawColor(android.graphics.Color.WHITE)
+        mp.androidCanvas.save()
+        mp.androidCanvas.scale(mp.scale, mp.scale)
+        mp.movie.setTime(gifTimeMs.coerceIn(0, mp.durationMs))
+        mp.movie.draw(mp.androidCanvas, 0f, 0f)
+        mp.androidCanvas.restore()
+        gifDrawTick += 1
+    }
+
+    // Advance custom Movie GIF playback with multi-speed support
+    LaunchedEffect(moviePlayer, playing, speed) {
+        val mp = moviePlayer ?: return@LaunchedEffect
+        if (!playing || mp.durationMs <= 0) return@LaunchedEffect
+        val tickMs = 33L
+        while (true) {
+            delay(tickMs)
+            val step = (tickMs * speed).roundToInt().coerceAtLeast(1)
+            gifTimeMs = (gifTimeMs + step) % mp.durationMs
+        }
+    }
+
     LaunchedEffect(meta?.assetFile, hasCustomMedia) {
         spriteBitmap = if (!hasCustomMedia && meta != null) {
             ExerciseSpriteStore.loadBitmap(context, meta.assetFile)
         } else null
     }
 
-    LaunchedEffect(playing, slowMode, meta?.assetFile, spriteBitmap) {
+    // Advance built-in WebP sprite playback with multi-speed (0.5x / 1x / 1.5x / 2x)
+    LaunchedEffect(playing, speed, meta?.assetFile, spriteBitmap) {
         if (hasCustomMedia || meta == null || spriteBitmap == null || meta.frames <= 1 || !playing) return@LaunchedEffect
-        val stepMs = if (slowMode) (meta.frameDelayMs * 2L) else meta.frameDelayMs.toLong()
+        val stepMs = (meta.frameDelayMs / speed).roundToLong().coerceAtLeast(25L)
         while (true) {
             delay(stepMs)
             frameIndex = (frameIndex + 1) % meta.frames
@@ -280,12 +358,13 @@ fun ExerciseCanvas(
     val safeFrame = frameIndex.coerceIn(0, totalFrames - 1)
     val progressRatio = if (totalFrames > 1) safeFrame.toFloat() / (totalFrames - 1) else 0f
     val phaseLabel = if (hasCustomMedia) {
-        "Özel GIF / Görsel"
+        "Özel GIF / Görsel (${speedLabel(speed)})"
     } else when {
         progressRatio < 0.25f -> "Başlangıç / Esneme"
         progressRatio in 0.40f..0.65f -> "Tepe Kasılma (Sık!)"
         else -> "Kontrollü Hareket"
     }
+    val hasSpeedControl = !hasCustomMedia || moviePlayer != null
 
     Column(
         modifier = modifier
@@ -318,22 +397,32 @@ fun ExerciseCanvas(
                     )
                 }
             }
+            FilterChip(
+                selected = playing,
+                onClick = { playing = !playing },
+                label = { Text(if (playing) "Duraklat" else "Oynat") }
+            )
+        }
+
+        if (hasSpeedControl) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!hasCustomMedia) {
+                Text(
+                    text = "Hız:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+                SPEED_OPTIONS.forEach { opt ->
                     FilterChip(
-                        selected = slowMode,
-                        onClick = { slowMode = !slowMode },
-                        label = { Text(if (slowMode) "0.5×" else "1×") }
+                        selected = speed == opt,
+                        onClick = { speed = opt },
+                        label = { Text(speedLabel(opt), style = MaterialTheme.typography.labelSmall) }
                     )
                 }
-                FilterChip(
-                    selected = playing,
-                    onClick = { playing = !playing },
-                    label = { Text(if (playing) "Duraklat" else "Oynat") }
-                )
             }
         }
 
@@ -349,6 +438,8 @@ fun ExerciseCanvas(
         ) {
             if (hasCustomMedia) {
                 CustomMediaView(
+                    moviePlayer = moviePlayer,
+                    drawTick = gifDrawTick,
                     drawable = customDrawable,
                     staticBitmap = customStaticBmp,
                     playing = playing,
@@ -405,6 +496,28 @@ fun ExerciseCanvas(
                     modifier = Modifier.weight(1f)
                 )
             }
+        } else if (moviePlayer != null && moviePlayer!!.durationMs > 0) {
+            val mp = moviePlayer!!
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${gifTimeMs}ms",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = gifTimeMs.toFloat(),
+                    onValueChange = {
+                        playing = false
+                        gifTimeMs = it.roundToInt().coerceIn(0, mp.durationMs)
+                    },
+                    valueRange = 0f..mp.durationMs.toFloat(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         if (tempoCue.isNotBlank()) {
@@ -456,6 +569,8 @@ fun ExerciseCanvas(
                     ) {
                         if (hasCustomMedia) {
                             CustomMediaView(
+                                moviePlayer = moviePlayer,
+                                drawTick = gifDrawTick,
                                 drawable = customDrawable,
                                 staticBitmap = customStaticBmp,
                                 playing = playing,
@@ -470,13 +585,19 @@ fun ExerciseCanvas(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!hasCustomMedia) {
-                            FilterChip(
-                                selected = slowMode,
-                                onClick = { slowMode = !slowMode },
-                                label = { Text(if (slowMode) "Hız: 0.5×" else "Hız: 1×") }
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (hasSpeedControl) {
+                            SPEED_OPTIONS.forEach { opt ->
+                                FilterChip(
+                                    selected = speed == opt,
+                                    onClick = { speed = opt },
+                                    label = { Text(speedLabel(opt)) }
+                                )
+                            }
                         }
                         FilterChip(
                             selected = playing,
@@ -499,12 +620,33 @@ fun ExerciseCanvas(
 
 @Composable
 private fun CustomMediaView(
+    moviePlayer: MoviePlayerState?,
+    drawTick: Int,
     drawable: Drawable?,
     staticBitmap: ImageBitmap?,
     playing: Boolean,
     modifier: Modifier = Modifier
 ) {
-    if (drawable != null) {
+    if (moviePlayer != null) {
+        Canvas(modifier = modifier) {
+            @Suppress("UNUSED_VARIABLE")
+            val tick = drawTick
+            val img = moviePlayer.bitmap.asImageBitmap()
+            val scale = min(size.width / img.width, size.height / img.height)
+            val dw = (img.width * scale).roundToInt().coerceAtLeast(1)
+            val dh = (img.height * scale).roundToInt().coerceAtLeast(1)
+            val dx = ((size.width - dw) / 2f).roundToInt()
+            val dy = ((size.height - dh) / 2f).roundToInt()
+            drawImage(
+                image = img,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(img.width, img.height),
+                dstOffset = IntOffset(dx, dy),
+                dstSize = IntSize(dw, dh),
+                filterQuality = FilterQuality.High
+            )
+        }
+    } else if (drawable != null) {
         AndroidView(
             modifier = modifier,
             factory = { ctx ->

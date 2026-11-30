@@ -28,7 +28,7 @@ import com.krm.apexos.data.MainSection
 import com.krm.apexos.ui.components.OnboardingTutorialDialog
 import com.krm.apexos.ui.screens.FocusDndScreen
 import com.krm.apexos.ui.screens.PlannerScreen
-import com.krm.apexos.ui.screens.RoadmapYdsScreen
+import com.krm.apexos.ui.screens.StudyPlanScreen
 import com.krm.apexos.ui.screens.WorkoutScreen
 import com.krm.apexos.ui.theme.ApexTheme
 
@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                                     MainSection.PLANNER -> Icons.Default.DateRange
                                     MainSection.WORKOUT -> Icons.Default.PlayArrow
                                     MainSection.FOCUS -> Icons.Default.Lock
-                                    MainSection.ROADMAP_YDS -> Icons.Default.Info
+                                    MainSection.GOALS -> Icons.Default.Info
                                 }
                                 NavigationBarItem(
                                     selected = section == sec,
@@ -123,15 +123,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
 
-                            MainSection.ROADMAP_YDS -> RoadmapYdsScreen(
+                            MainSection.GOALS -> StudyPlanScreen(
                                 state = state,
-                                passages = repo.ydsPassages,
-                                onReviewCard = repo::reviewYdsCard,
-                                onAddCard = repo::addYdsCard,
-                                onTogglePassageRead = repo::togglePassageRead,
-                                onToggleWeek = repo::toggleRoadmapWeek,
-                                onAddRoadmapItem = repo::addRoadmapItem,
-                                onDeleteRoadmapItem = repo::deleteRoadmapItem,
+                                onToggleGoal = repo::toggleStudyGoal,
+                                onAddGoal = repo::addStudyGoal,
+                                onDeleteGoal = repo::deleteStudyGoal,
                                 onUpdateTheme = { repo.updateSettings(theme = it) },
                                 onExportJson = repo::exportJson,
                                 onImportJson = repo::importJson,

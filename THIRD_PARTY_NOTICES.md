@@ -16,6 +16,3 @@ ApexOS bundles 100%-offline open-source datasets and vector artwork:
    - Source: https://github.com/melihcolpan/MuscleMap
    - License: MIT License
    - Usage: Normalized anterior & posterior human muscle vector paths (`app/src/main/assets/anatomy/male_anatomy.json`).
-
-4. **Academic English Reading Passages**
-   - Source: Wikipedia topic extracts (CC BY-SA 4.0) curated for offline reading comprehension (`app/src/main/assets/yds_passages.json`).

@@ -4,7 +4,7 @@ enum class MainSection(val label: String) {
     PLANNER("Takvim"),
     WORKOUT("Spor"),
     FOCUS("Odak/Sessiz"),
-    ROADMAP_YDS("YDS & Plan")
+    GOALS("Plan & Ayar")
 }
 
 enum class PlannerMode(val label: String) {
@@ -63,12 +63,12 @@ enum class AnimType {
 }
 
 enum class WindowCategory(val trLabel: String) {
-    CLASS("Üniversite Dersi"),
-    ENGINEERING("Çalışma Penceresi"),
-    YDS("YDS & İngilizce"),
+    CLASS("Ders / Eğitim"),
+    STUDY("Çalışma / İş"),
+    PERSONAL("Kişisel / Rutin"),
     WORKOUT("Spor Salonu"),
-    MEAL("Öğün Çapası"),
-    MILESTONE("Sınav / Rezervasyon")
+    MEAL("Öğün / Beslenme"),
+    MILESTONE("Sınav / Önemli Tarih")
 }
 
 enum class DndFilterMode(val trLabel: String) {
@@ -173,38 +173,12 @@ data class DailyBioLog(
     val creatineTaken: Boolean = false
 )
 
-data class YdsFlashcard(
-    val id: String,
-    val term: String,
-    val turkish: String,
-    val category: String,
-    val example: String,
-    val intervalDays: Int = 0,
-    val easeFactor: Double = 2.5,
-    val repetitions: Int = 0,
-    val dueYmd: String = "2026-11-29"
-)
-
-data class YdsPassage(
-    val num: Int,
-    val weekHint: Int,
-    val category: String,
-    val topic: String,
-    val wordCount: Int,
-    val url: String,
-    val keywords: List<String>,
-    val text: String,
-    val hardSentences: List<String>
-)
-
-data class RoadmapWeekItem(
-    val week: Int,
-    val phase: Int,
-    val dateLabel: String,
-    val embedded: String,
-    val aiml: String,
-    val cs: String,
-    val readingPointer: String,
+data class StudyGoalItem(
+    val id: Int,
+    val title: String,
+    val primaryGoal: String,
+    val secondaryGoal: String = "",
+    val notes: String = "",
     val milestone: String? = null,
     val done: Boolean = false
 )
@@ -229,9 +203,7 @@ data class AppState(
     val activeDrafts: Map<WorkoutDayId, Map<String, ExerciseDraft>> = emptyMap(),
     val workoutHistory: List<WorkoutSessionLog> = emptyList(),
     val bioLogsByDate: Map<String, DailyBioLog> = emptyMap(),
-    val ydsCards: List<YdsFlashcard> = emptyList(),
-    val readPassages: Set<Int> = emptySet(),
-    val roadmapWeeks: List<RoadmapWeekItem> = emptyList(),
+    val studyGoals: List<StudyGoalItem> = emptyList(),
     val focusHistory: List<FocusSessionLog> = emptyList(),
     val workoutDays: List<WorkoutDayPlan> = emptyList(),
     val programExercises: List<ExerciseDef> = emptyList(),

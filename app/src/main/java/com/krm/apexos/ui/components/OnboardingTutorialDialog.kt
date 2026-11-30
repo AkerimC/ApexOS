@@ -56,17 +56,17 @@ private val TUTORIAL_STEPS = listOf(
         icon = Icons.Default.Star,
         accent = Color(0xFF3B82F6),
         title = "ApexOS'a Hoş Geldin",
-        subtitle = "Spor, Esnek Takvim, Odak (DND) & YDS",
+        subtitle = "Spor Programı, Gün Planlama & Odak (DND)",
         bullets = listOf(
-            "Tamamen çevrimdışı çalışır; internet gerektirmez ve tüm veriler sadece telefonunda tutulur.",
-            "Başlangıçta hiçbir sabit ders veya spor programı yüklü değildir — her şeyi kendi düzenine göre birkaç dokunuşla kurabilirsin."
+            "Tamamen çevrimdışı çalışır; internet gerektirmez ve tüm veriler sadece telefonunda saklanır.",
+            "Başlangıçta hiçbir sabit program yüklü değildir — kendi gün, ders, çalışma ve spor düzenini birkaç dokunuşla kurabilirsin."
         )
     ),
     TutorialStep(
         icon = Icons.Default.DateRange,
         accent = Color(0xFF10B981),
-        title = "1. Esnek Takvim & Rutin",
-        subtitle = "Günlük • Haftalık • Aylık Planlama",
+        title = "1. Esnek Gün & Çalışma Planlama",
+        subtitle = "Günlük • Haftalık • Aylık Takvim",
         bullets = listOf(
             "Katı dakika alarmları yerine '+ Ekle' butonuyla esnek zaman pencereleri (Tek Gün veya Her Hafta tekrarlı) oluştur.",
             "Antrenman pencerelerini doğrudan istediğin spor gününe bağla; su, protein ve kreatin takibini tek dokunuşla işaretle."
@@ -75,12 +75,12 @@ private val TUTORIAL_STEPS = listOf(
     TutorialStep(
         icon = Icons.Default.PlayArrow,
         accent = Color(0xFFEF4444),
-        title = "2. 1.049+ Hareket, Anatomi & Özel GIF",
-        subtitle = "Gerçek Animasyonlar + Etkileşimli Kas Modeli",
+        title = "2. 1.049+ Hareket, Hız Kontrolü & Özel GIF",
+        subtitle = "0.5× / 1× / 1.5× / 2× Oynatıcı + Kas Haritası",
         bullets = listOf(
-            "'Spor → Günler' ile kendi günlerini (Örn. Push/Pull/Legs veya Tam Vücut) yarat.",
-            "'Kütüphane' ile 1.049+ hareket arasından Türkçe/İngilizce veya kas/ekipman filtresiyle arama yap ve gününe ekle.",
-            "'Özel GIF Ekle' ile telefondan veya URL'den kendi GIF'ini yükleyip ön/arka vücut haritası üzerinden çalışan kasları seç."
+            "'Spor → Günler' ile kendi günlerini (Push/Pull/Legs, Tam Vücut vb.) yarat; 'Kütüphane'den 1.049+ hareket ara ve ekle.",
+            "Egzersiz GIF'lerini 0.5× ile yavaşlatabilir veya 1.5× / 2× ile hızlandırabilir, kare çubuğuyla istediğin noktada durdurabilirsin.",
+            "'Özel GIF Ekle' ile kendi GIF'ini yükleyip ön/arka vücut anatomisine dokunarak birincil ve ikincil kasları boyayabilirsin."
         )
     ),
     TutorialStep(
@@ -89,18 +89,18 @@ private val TUTORIAL_STEPS = listOf(
         title = "3. Odak Kalkanı & Gerçek DND",
         subtitle = "Tek Tıkla Rahatsız Etme Modu",
         bullets = listOf(
-            "Çalışma veya ders sırasında sayacı başlatınca Android sistem DND (Rahatsız Etme) modunu otomatik etkinleştirir.",
-            "Süre dolduğunda veya durdurduğunda telefonun sesi otomatik olarak normale döner; istersen ders/spor alarmları da kurabilirsin."
+            "Çalışma veya ders sırasında sayacı başlatınca Android sistem DND (Rahatsız Etme) modunu otomatik açar.",
+            "Süre dolduğunda veya durdurduğunda telefon sesi otomatik normale döner; istersen planlı bildirim alarmları da kurabilirsin."
         )
     ),
     TutorialStep(
         icon = Icons.Default.Info,
         accent = Color(0xFF8B5CF6),
-        title = "4. YDS Çalışma & Çevrimdışı Yedek",
-        subtitle = "SM-2 Kartlar • 60 Okuma Parçası • JSON Yedek",
+        title = "4. Hedefler, Tema & Çevrimdışı Yedek",
+        subtitle = "Plan & Ayar Sekmesi",
         bullets = listOf(
-            "SM-2 aralıklı tekrar kelime kartları ve 60 çevrimdışı İngilizce akademik okuma parçasıyla pratik yap.",
-            "'Plan' sekmesinden kendi haftalık çalışma hedeflerini ekle; verilerini JSON olarak dışa/içe aktar. Bu rehbere istediğin zaman üstteki 'Rehber' butonundan ulaşabilirsin."
+            "'Plan & Ayar' ekranından haftalık/günlük çalışma hedeflerini ve önemli tarihlerini ekleyip takip et.",
+            "Tüm verilerini JSON olarak dışa/içe aktar; karanlık/aydınlık tema seç ve istediğin zaman 'Rehber' ile bu turu tekrar aç."
         )
     )
 )
@@ -193,7 +193,6 @@ fun OnboardingTutorialDialog(
                     }
                 }
 
-                // Progress dots
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,

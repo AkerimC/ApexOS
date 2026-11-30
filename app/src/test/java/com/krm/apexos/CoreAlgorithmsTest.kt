@@ -38,23 +38,10 @@ class CoreAlgorithmsTest {
     }
 
     @Test
-    fun sm2Card_expandsAndResetsInterval() {
-        val today = LocalDate.of(2026, 11, 29)
-        val card = SeedData.YDS_CARDS.first()
-
-        val c1 = CoreAlgorithms.gradeSm2Card(card, 4, today)
-        assertEquals(1, c1.repetitions)
-        assertEquals(1, c1.intervalDays)
-        assertEquals("2026-11-30", c1.dueYmd)
-
-        val c2 = CoreAlgorithms.gradeSm2Card(c1, 5, LocalDate.of(2026, 11, 30))
-        assertEquals(2, c2.repetitions)
-        assertEquals(4, c2.intervalDays)
-        assertEquals("2026-12-04", c2.dueYmd)
-
-        val cLapse = CoreAlgorithms.gradeSm2Card(c2, 1, LocalDate.of(2026, 12, 4))
-        assertEquals(0, cLapse.repetitions)
-        assertEquals(1, cLapse.intervalDays)
+    fun oneRepMax_computesEpleyEstimate() {
+        assertEquals(0.0, CoreAlgorithms.estimateOneRepMax(0.0, 10), 0.01)
+        assertEquals(100.0, CoreAlgorithms.estimateOneRepMax(100.0, 1), 0.01)
+        assertEquals(80.0, CoreAlgorithms.estimateOneRepMax(60.0, 10), 0.01)
     }
 
     @Test
@@ -63,9 +50,9 @@ class CoreAlgorithmsTest {
         assertEquals(DayOfWeek.MONDAY, weekDates.first().dayOfWeek)
         assertEquals(DayOfWeek.SUNDAY, weekDates.last().dayOfWeek)
 
-        assertTrue("Starter schedule must be empty for clean repo", SeedData.SCHEDULE_TEMPLATES.isEmpty())
-        assertTrue("Starter workouts must be empty for clean repo", SeedData.EXERCISES.isEmpty())
-        assertTrue("Starter roadmap must be empty for clean repo", SeedData.ROADMAP_WEEKS.isEmpty())
+        assertTrue("Starter schedule must be empty", SeedData.SCHEDULE_TEMPLATES.isEmpty())
+        assertTrue("Starter workouts must be empty", SeedData.EXERCISES.isEmpty())
+        assertTrue("Starter study goals must be empty", SeedData.STUDY_GOALS.isEmpty())
         assertEquals(1, SeedData.DEFAULT_WORKOUT_DAYS.size)
         assertEquals("DAY1", SeedData.DEFAULT_WORKOUT_DAYS.first().key)
     }
@@ -79,7 +66,7 @@ class CoreAlgorithmsTest {
     }
 
     @Test
-    fun animTypeFallbacksAndPassages_existAndValid() {
+    fun animTypeFallbacks_existAndHaveValidWebpSprites() {
         val assetsDir = resolveAssetsDir()
         val manifestFile = File(assetsDir, "exercises/manifest.json")
         assertTrue("manifest.json must exist", manifestFile.isFile)
@@ -100,9 +87,6 @@ class CoreAlgorithmsTest {
             assertEquals("RIFF header expected for $fbKey", "RIFF", String(header, 0, 4, Charsets.US_ASCII))
             assertEquals("WEBP header expected for $fbKey", "WEBP", String(header, 8, 4, Charsets.US_ASCII))
         }
-
-        val passagesFile = File(assetsDir, "yds_passages.json")
-        assertTrue("yds_passages.json must exist", passagesFile.isFile && passagesFile.length() > 10_000L)
     }
 
     @Test

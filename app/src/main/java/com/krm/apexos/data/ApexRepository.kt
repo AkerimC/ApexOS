@@ -17,7 +17,6 @@ class ApexRepository private constructor(private val appContext: Context) {
     private val _state = MutableStateFlow(loadOrInitState())
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    val ydsPassages: List<YdsPassage> by lazy { loadPassagesFromAssets() }
     val builtInCatalog: List<CatalogExercise> by lazy { loadCatalogFromAssets() }
 
     fun fullCatalog(s: AppState = _state.value): List<CatalogExercise> =
@@ -40,32 +39,8 @@ class ApexRepository private constructor(private val appContext: Context) {
         workoutDays = SeedData.DEFAULT_WORKOUT_DAYS,
         programExercises = SeedData.EXERCISES,
         activeDraftsByDay = buildInitialDraftsByDay(SeedData.EXERCISES),
-        ydsCards = SeedData.YDS_CARDS,
-        roadmapWeeks = SeedData.ROADMAP_WEEKS
+        studyGoals = SeedData.STUDY_GOALS
     )
-
-    private fun loadPassagesFromAssets(): List<YdsPassage> {
-        return runCatching {
-            val jsonStr = appContext.assets.open("yds_passages.json").bufferedReader().use { it.readText() }
-            val arr = JSONArray(jsonStr)
-            (0 until arr.length()).map { i ->
-                val obj = arr.getJSONObject(i)
-                val kwArr = obj.optJSONArray("keywords") ?: JSONArray()
-                val hsArr = obj.optJSONArray("hard_sentences") ?: JSONArray()
-                YdsPassage(
-                    num = obj.getInt("num"),
-                    weekHint = obj.getInt("week_hint"),
-                    category = obj.getString("category"),
-                    topic = obj.getString("topic"),
-                    wordCount = obj.getInt("word_count"),
-                    url = obj.getString("url"),
-                    keywords = (0 until kwArr.length()).map { kwArr.getString(it) },
-                    text = obj.getString("text"),
-                    hardSentences = (0 until hsArr.length()).map { hsArr.getString(it) }
-                )
-            }
-        }.getOrElse { emptyList() }
-    }
 
     private fun loadCatalogFromAssets(): List<CatalogExercise> {
         return runCatching {
@@ -241,7 +216,6 @@ class ApexRepository private constructor(private val appContext: Context) {
             val newDay = updated.dayKey
             val nextDrafts = s.activeDraftsByDay.toMutableMap()
 
-            // Move or adjust draft set count if targetSets changed
             val oldDraft = nextDrafts[oldDay]?.get(updated.id) ?: draftForExercise(updated)
             val resizedSets = if (oldDraft.sets.size < updated.targetSets) {
                 val extra = ((oldDraft.sets.size + 1)..updated.targetSets).map { idx ->
@@ -416,61 +390,33 @@ class ApexRepository private constructor(private val appContext: Context) {
         }
     }
 
-    // ==================== YDS & ROADMAP & FOCUS ====================
+    // ==================== STUDY GOALS & FOCUS ====================
 
-    fun reviewYdsCard(cardId: String, quality: Int) {
-        val today = LocalDate.now()
+    fun toggleStudyGoal(goalId: Int) {
         mutate { s ->
-            s.copy(ydsCards = s.ydsCards.map { if (it.id == cardId) CoreAlgorithms.gradeSm2Card(it, quality, today) else it })
+            s.copy(studyGoals = s.studyGoals.map { if (it.id == goalId) it.copy(done = !it.done) else it })
         }
     }
 
-    fun addYdsCard(term: String, turkish: String, category: String, example: String) {
-        val card = YdsFlashcard(
-            id = "y-${System.currentTimeMillis()}",
-            term = term,
-            turkish = turkish,
-            category = category,
-            example = example.ifBlank { "$term — kendi örnek cümleni ekle." },
-            dueYmd = LocalDate.now().toString()
-        )
-        mutate { s -> s.copy(ydsCards = listOf(card) + s.ydsCards) }
-    }
-
-    fun togglePassageRead(num: Int) {
+    fun addStudyGoal(title: String, primaryGoal: String, secondaryGoal: String, notes: String, milestone: String? = null) {
         mutate { s ->
-            val next = if (num in s.readPassages) s.readPassages - num else s.readPassages + num
-            s.copy(readPassages = next)
-        }
-    }
-
-    fun toggleRoadmapWeek(weekNum: Int) {
-        mutate { s ->
-            s.copy(roadmapWeeks = s.roadmapWeeks.map { if (it.week == weekNum) it.copy(done = !it.done) else it })
-        }
-    }
-
-    fun addRoadmapItem(title: String, primaryGoal: String, secondaryGoal: String, notes: String, milestone: String? = null) {
-        mutate { s ->
-            val nextWeek = (s.roadmapWeeks.maxOfOrNull { it.week } ?: 0) + 1
-            val item = RoadmapWeekItem(
-                week = nextWeek,
-                phase = 1,
-                dateLabel = title.trim().ifBlank { "Hafta $nextWeek" },
-                embedded = primaryGoal.trim(),
-                aiml = secondaryGoal.trim(),
-                cs = notes.trim(),
-                readingPointer = notes.trim(),
+            val nextId = (s.studyGoals.maxOfOrNull { it.id } ?: 0) + 1
+            val item = StudyGoalItem(
+                id = nextId,
+                title = title.trim().ifBlank { "Hedef #$nextId" },
+                primaryGoal = primaryGoal.trim(),
+                secondaryGoal = secondaryGoal.trim(),
+                notes = notes.trim(),
                 milestone = milestone?.trim()?.ifBlank { null },
                 done = false
             )
-            s.copy(roadmapWeeks = s.roadmapWeeks + item)
+            s.copy(studyGoals = s.studyGoals + item)
         }
     }
 
-    fun deleteRoadmapItem(weekNum: Int) {
+    fun deleteStudyGoal(goalId: Int) {
         mutate { s ->
-            s.copy(roadmapWeeks = s.roadmapWeeks.filterNot { it.week == weekNum })
+            s.copy(studyGoals = s.studyGoals.filterNot { it.id == goalId })
         }
     }
 
@@ -544,7 +490,7 @@ class ApexRepository private constructor(private val appContext: Context) {
     private fun decodeExercise(o: JSONObject): ExerciseDef {
         val pm = o.optJSONArray("primaryMuscles") ?: JSONArray()
         val sm = o.optJSONArray("secondaryMuscles") ?: JSONArray()
-        val rawDayKey = o.optString("dayKey", "").ifBlank { o.optString("dayId", "A1") }
+        val rawDayKey = o.optString("dayKey", "").ifBlank { o.optString("dayId", "DAY1") }
         val dayEnum = runCatching { WorkoutDayId.valueOf(o.optString("dayId", rawDayKey)) }.getOrDefault(WorkoutDayId.A1)
         return ExerciseDef(
             id = o.getString("id"),
@@ -570,7 +516,7 @@ class ApexRepository private constructor(private val appContext: Context) {
 
     private fun encodeState(s: AppState): String {
         val root = JSONObject()
-        root.put("version", 2)
+        root.put("version", 3)
         root.put("theme", s.theme.name)
         root.put("defaultDndMode", s.defaultDndMode.name)
         root.put("autoStartRestTimer", s.autoStartRestTimer)
@@ -655,38 +601,20 @@ class ApexRepository private constructor(private val appContext: Context) {
             }
         })
 
-        root.put("ydsCards", JSONArray().apply {
-            s.ydsCards.forEach { c ->
+        root.put("studyGoals", JSONArray().apply {
+            s.studyGoals.forEach { g ->
                 put(JSONObject().apply {
-                    put("id", c.id)
-                    put("term", c.term)
-                    put("turkish", c.turkish)
-                    put("category", c.category)
-                    put("example", c.example)
-                    put("intervalDays", c.intervalDays)
-                    put("easeFactor", c.easeFactor)
-                    put("repetitions", c.repetitions)
-                    put("dueYmd", c.dueYmd)
+                    put("id", g.id)
+                    put("title", g.title)
+                    put("primaryGoal", g.primaryGoal)
+                    put("secondaryGoal", g.secondaryGoal)
+                    put("notes", g.notes)
+                    if (g.milestone != null) put("milestone", g.milestone)
+                    put("done", g.done)
                 })
             }
         })
 
-        root.put("readPassages", JSONArray(s.readPassages.toList()))
-        root.put("roadmapWeeks", JSONArray().apply {
-            s.roadmapWeeks.forEach { w ->
-                put(JSONObject().apply {
-                    put("week", w.week)
-                    put("phase", w.phase)
-                    put("dateLabel", w.dateLabel)
-                    put("embedded", w.embedded)
-                    put("aiml", w.aiml)
-                    put("cs", w.cs)
-                    put("readingPointer", w.readingPointer)
-                    if (w.milestone != null) put("milestone", w.milestone)
-                    put("done", w.done)
-                })
-            }
-        })
         root.put("focusHistory", JSONArray().apply {
             s.focusHistory.forEach { f ->
                 put(JSONObject().apply {
@@ -816,7 +744,7 @@ class ApexRepository private constructor(private val appContext: Context) {
             val exObj = o.getJSONObject("exercises")
             val exMap = mutableMapOf<String, ExerciseDraft>()
             exObj.keys().forEach { k -> exMap[k] = decodeDraft(exObj.getJSONObject(k)) }
-            val dk = o.optString("dayKey", "").ifBlank { o.optString("dayId", "A1") }
+            val dk = o.optString("dayKey", "").ifBlank { o.optString("dayId", "DAY1") }
             WorkoutSessionLog(
                 id = o.getString("id"),
                 dateYmd = o.getString("dateYmd"),
@@ -838,47 +766,34 @@ class ApexRepository private constructor(private val appContext: Context) {
             }
         }
 
-        val cardsArr = root.optJSONArray("ydsCards")
-        val cards = if (cardsArr != null) {
-            (0 until cardsArr.length()).map { i ->
-                val c = cardsArr.getJSONObject(i)
-                YdsFlashcard(
-                    id = c.getString("id"),
-                    term = c.getString("term"),
-                    turkish = c.getString("turkish"),
-                    category = c.getString("category"),
-                    example = c.getString("example"),
-                    intervalDays = c.optInt("intervalDays"),
-                    easeFactor = c.optDouble("easeFactor", 2.5),
-                    repetitions = c.optInt("repetitions"),
-                    dueYmd = c.optString("dueYmd", "2026-11-29")
+        val goalsArr = root.optJSONArray("studyGoals")
+        val legacyRoadmapArr = root.optJSONArray("roadmapWeeks")
+        val goals = when {
+            goalsArr != null -> (0 until goalsArr.length()).map { i ->
+                val g = goalsArr.getJSONObject(i)
+                StudyGoalItem(
+                    id = g.getInt("id"),
+                    title = g.optString("title", ""),
+                    primaryGoal = g.optString("primaryGoal", ""),
+                    secondaryGoal = g.optString("secondaryGoal", ""),
+                    notes = g.optString("notes", ""),
+                    milestone = g.optString("milestone", "").ifBlank { null },
+                    done = g.optBoolean("done", false)
                 )
             }
-        } else base.ydsCards
-
-        val readArr = root.optJSONArray("readPassages") ?: JSONArray()
-        val readSet = (0 until readArr.length()).map { readArr.getInt(it) }.toSet()
-
-        val roadmapArr = root.optJSONArray("roadmapWeeks")
-        val weeks = if (roadmapArr != null) {
-            (0 until roadmapArr.length()).map { i ->
-                val w = roadmapArr.getJSONObject(i)
-                RoadmapWeekItem(
-                    week = w.getInt("week"),
-                    phase = w.optInt("phase", 1),
-                    dateLabel = w.optString("dateLabel", ""),
-                    embedded = w.optString("embedded", ""),
-                    aiml = w.optString("aiml", ""),
-                    cs = w.optString("cs", ""),
-                    readingPointer = w.optString("readingPointer", ""),
+            legacyRoadmapArr != null -> (0 until legacyRoadmapArr.length()).map { i ->
+                val w = legacyRoadmapArr.getJSONObject(i)
+                StudyGoalItem(
+                    id = w.getInt("week"),
+                    title = w.optString("dateLabel", ""),
+                    primaryGoal = w.optString("embedded", ""),
+                    secondaryGoal = w.optString("aiml", ""),
+                    notes = w.optString("readingPointer", ""),
                     milestone = w.optString("milestone", "").ifBlank { null },
                     done = w.optBoolean("done", false)
                 )
             }
-        } else {
-            val doneWeeksArr = root.optJSONArray("doneWeeks") ?: JSONArray()
-            val doneWeekSet = (0 until doneWeeksArr.length()).map { doneWeeksArr.getInt(it) }.toSet()
-            SeedData.ROADMAP_WEEKS.map { it.copy(done = it.week in doneWeekSet) }
+            else -> emptyList()
         }
 
         val focArr = root.optJSONArray("focusHistory") ?: JSONArray()
@@ -908,9 +823,7 @@ class ApexRepository private constructor(private val appContext: Context) {
             activeDraftsByDay = draftsByDay,
             workoutHistory = history,
             bioLogsByDate = bioMap,
-            ydsCards = cards,
-            readPassages = readSet,
-            roadmapWeeks = weeks,
+            studyGoals = goals,
             focusHistory = focusList
         )
     }
@@ -918,11 +831,17 @@ class ApexRepository private constructor(private val appContext: Context) {
     private fun decodeWindow(o: JSONObject): TimeWindowItem {
         val rawId = if (o.has("workoutDayId")) runCatching { WorkoutDayId.valueOf(o.getString("workoutDayId")) }.getOrNull() else null
         val rawKey = o.optString("workoutDayKey", "").ifBlank { rawId?.name }
+        val catStr = o.optString("category", "STUDY")
+        val cat = when (catStr) {
+            "ENGINEERING" -> WindowCategory.STUDY
+            "YDS" -> WindowCategory.PERSONAL
+            else -> runCatching { WindowCategory.valueOf(catStr) }.getOrDefault(WindowCategory.STUDY)
+        }
         return TimeWindowItem(
             id = o.getString("id"),
             title = o.getString("title"),
             subtitle = o.optString("subtitle", ""),
-            category = WindowCategory.valueOf(o.getString("category")),
+            category = cat,
             startTime = o.getString("startTime"),
             endTime = o.getString("endTime"),
             weekday = if (o.has("weekday")) o.getInt("weekday") else null,

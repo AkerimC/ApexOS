@@ -4,7 +4,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 data class ProgressionEvaluation(
@@ -86,34 +85,6 @@ object CoreAlgorithms {
             }
         }
         return result
-    }
-
-    /** SM-2 Aralıklı Tekrar: quality = 1 (Unuttum), 3 (Zor), 4 (İyi), 5 (Çok Kolay) */
-    fun gradeSm2Card(card: YdsFlashcard, quality: Int, today: LocalDate): YdsFlashcard {
-        var reps = card.repetitions
-        var interval = card.intervalDays
-
-        if (quality < 3) {
-            reps = 0
-            interval = 1
-        } else {
-            interval = when (reps) {
-                0 -> 1
-                1 -> 4
-                else -> (interval * card.easeFactor).roundToInt().coerceAtLeast(1)
-            }
-            reps += 1
-        }
-
-        val delta = 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)
-        val newEase = (max(1.3, card.easeFactor + delta) * 100.0).roundToInt() / 100.0
-
-        return card.copy(
-            intervalDays = interval,
-            easeFactor = newEase,
-            repetitions = reps,
-            dueYmd = today.plusDays(interval.toLong()).toString()
-        )
     }
 
     fun getWeekDates(anchor: LocalDate): List<LocalDate> {
